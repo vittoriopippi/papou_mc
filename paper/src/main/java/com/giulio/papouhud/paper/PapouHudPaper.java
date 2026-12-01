@@ -18,6 +18,7 @@ import org.bukkit.plugin.java.JavaPlugin;
  *       volte al secondo, cosi' i pannelli mostrano tutti, anche lontani o in un'altra dimensione;</li>
  *   <li>a tutti gli altri (Bedrock/Xbox via Geyser, Java senza mod) mostra le barre degli amici
  *       ({@link FriendBars}).</li>
+ *   <li>toglie il click dei dropper che scattano vuoti, per tutti ({@link QuietDroppers}).</li>
  * </ul>
  */
 public final class PapouHudPaper extends JavaPlugin {
@@ -40,6 +41,7 @@ public final class PapouHudPaper extends JavaPlugin {
 
 		bars = new FriendBars(this, includeSelf);
 		getServer().getPluginManager().registerEvents(bars, this);
+		getServer().getPluginManager().registerEvents(new QuietDroppers(), this);
 		PluginCommand command = getCommand("papou");
 		if (command != null) {
 			command.setExecutor(bars);

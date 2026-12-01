@@ -71,6 +71,10 @@ Bedrock players (Xbox, phone, Windows Bedrock, joining through [Geyser](https://
 - Players with Papou HUD get the panels instead and never see the bars.
 - The Fabric server part doesn't show bars: on a Fabric server, everyone has a Java game with the mod.
 
+### Quiet droppers (Paper plugin)
+
+A dropper that pushes its item into a container (another dropper, a hopper, a chest) makes no sound. It clicks only when it throws the item out, or when it fires while empty. Dropper elevators fire every dropper in the column for each item, so the empty ones click non-stop. The Paper plugin (1.4.7 or later) tells the server not to play that "empty" click. The server is the one that sends it, so it's gone for every player, Java and Bedrock alike. Droppers work as before, and dispensers keep their click.
+
 ## Furnace XP
 
 When you open a furnace, smoker or blast furnace, the amount of XP it has stored (e.g. "15.4 XP") appears on the title row, aligned to the right, in the same style as the title, with the level you would reach by taking it on the line below ("→ lv 23"). That's the XP you get when you take the output. Hover over it for the details: your level now and after, with how far into the next level you would be. Nothing is shown while the furnace holds no XP.
