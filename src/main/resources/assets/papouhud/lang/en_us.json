@@ -47,6 +47,8 @@
 	"papouhud.death.replaced": "%s removed to make room for the new one.",
 	"papouhud.death.active": "Skulls still active: %s",
 	"papouhud.death.active_entry": "%s at %s (%s)",
+	"papouhud.death.cleared": "Death markers removed: %s.",
+	"papouhud.death.clear_none": "No death markers to remove.",
 	"papouhud.death.color.red": "red",
 	"papouhud.death.color.yellow": "yellow",
 	"papouhud.death.color.aqua": "aqua",

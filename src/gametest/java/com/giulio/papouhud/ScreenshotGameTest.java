@@ -1,11 +1,15 @@
 package com.giulio.papouhud;
 
+import java.io.IOException;
+import java.nio.file.Files;
 import java.util.List;
 import java.util.UUID;
 
 import com.mojang.authlib.GameProfile;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
+import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.world.level.storage.LevelResource;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.screenshot.TestScreenshotOptions;
@@ -173,7 +177,7 @@ public class ScreenshotGameTest implements FabricClientGameTest {
 	/**
 	 * Die at two known spots: two skulls, red and yellow, on the locator bar and as timers in the top
 	 * right (screenshot). Then check that the timers stop far from the spots, that a skull goes away
-	 * when its items are gone, and that one goes away after its 5 minutes.
+	 * when its items are gone, that one goes away after its 5 minutes, and that /death clear removes them all.
 	 */
 	private static void deathMarker(ClientGameTestContext context, TestSingleplayerContext world) {
 		BlockPos first = new BlockPos(25, -60, -10);
@@ -244,6 +248,30 @@ public class ScreenshotGameTest implements FabricClientGameTest {
 		if (stillThere) {
 			throw new AssertionError("Death marker still shown after 5 minutes");
 		}
+
+		// /death clear removes every skull at once, from the locator bar, the timers and the saved file.
+		die(context, world, first, 1);
+		die(context, world, second, 2);
+		context.waitTicks(2);
+		context.runOnClient(mc -> mc.getConnection().sendCommand("death clear"));
+		context.waitFor(mc -> DeathMarker.markers.isEmpty() && !mc.getConnection().getWaypointManager().hasWaypoints(), 20);
+		String saved = context.computeOnClient(mc -> {
+			String folder = mc.getSingleplayerServer().getWorldPath(LevelResource.ROOT)
+					.toAbsolutePath().normalize().getFileName().toString();
+			try {
+				return Files.readString(FabricLoader.getInstance().getConfigDir().resolve("papouhud-deaths.json"))
+						.contains("\"world:" + folder + "\"") ? "still saved" : "gone";
+			} catch (IOException e) {
+				return "gone";
+			}
+		});
+		if (!saved.equals("gone")) {
+			throw new AssertionError("/death clear: the skulls are still in papouhud-deaths.json");
+		}
+		// Nothing left: the command just says so.
+		context.runOnClient(mc -> mc.getConnection().sendCommand("death clear"));
+		context.waitTicks(2);
+		world.getServer().runCommand("kill @e[type=item]");
 	}
 
 	/** Mobs nearby with their health in hearts over their heads: a row of hearts, or a heart and numbers past 10. */

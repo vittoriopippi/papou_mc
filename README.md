@@ -7,7 +7,7 @@ A client-side [Fabric](https://fabricmc.net/) mod for Minecraft that adds a smal
 - **XYZ coordinates** – your block position, right below the compass.
 - **Settings menu** – show or hide each element and rebind every shortcut in game.
 - **Furnace XP** – furnaces, smokers and blast furnaces show how much XP they are holding, and the level you would reach by taking it, next to their title.
-- **Death markers** – after each death, a skull of its own color on the locator bar points to where you died, for as long as your dropped items last, with reminders in chat.
+- **Death markers** – after each death, a skull of its own color on the locator bar points to where you died, for as long as your dropped items last, with reminders in chat. `/death clear` removes them all.
 - **Inventory Sorter on any server** – with [Inventory Sorter](https://modrinth.com/mod/inventory-sorting) set to "Sort by: Category", chests are sorted by category on servers without Inventory Sorter too, such as Paper (see [Inventory Sorter](#inventory-sorter)).
 - **Mob health** – nearby mobs show their health in hearts over their heads.
 - **Torch light** – a friend holding a torch (or a lantern, glowstone...) lights up the blocks around them, as a placed torch would.
@@ -108,6 +108,7 @@ When you die, a skull appears on the locator bar (the bar above the hotbar that 
 - **Leaving the game:** the skulls are saved per server or world (in `config/papouhud-deaths.json`) and come back when you return, with a chat line listing them. The items are still there too, since nobody was near them.
 - **Other dimensions:** each skull only shows in the dimension where you died.
 - **Locator bar:** right after respawning, the game shows the XP bar for a few seconds before switching back to the locator bar.
+- **Clearing them:** type `/death clear` in chat to remove all the skulls of the world or server you're in at once, timers included (for example when you already got the items back, or don't want them). The command runs in your own game and never reaches the server.
 
 Everything happens in your own game, so it works on any server and with Essential. To turn it off, set `"deathMarkerEnabled": false` in the config file.
 

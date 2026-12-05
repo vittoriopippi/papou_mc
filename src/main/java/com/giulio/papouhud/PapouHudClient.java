@@ -24,7 +24,7 @@ import net.minecraft.util.Mth;
  *  - all'avvio, un popup se su GitHub c'e' una versione piu' recente (vedi UpdateChecker);
  *  - nelle fornaci, l'XP accumulata (vedi FurnaceXpOverlay e, lato server, FurnaceXpSync);
  *  - dopo ogni morte, un teschio colorato sulla locator bar e, in alto a destra, un'icona come quella degli
- *    effetti con il tempo che resta agli oggetti caduti (vedi DeathMarker e DeathMarkerHud);
+ *    effetti con il tempo che resta agli oggetti caduti (vedi DeathMarker e DeathMarkerHud); /death clear li toglie tutti;
  *  - sui server, le schede creative gia' pronte, cosi' Inventory Sorter ordina per categoria (vedi CreativeTabs);
  *  - la luce delle torce in mano agli altri giocatori (vedi HeldLight).
  */
@@ -47,6 +47,7 @@ public class PapouHudClient implements ClientModInitializer {
 		FurnaceXpOverlay.register();
 		RemotePlayers.register();
 		ClientTickEvents.END_CLIENT_TICK.register(DeathMarker::tick);
+		DeathMarker.registerCommand();
 		CreativeTabs.register();
 		DeathMarkerHud.register();
 		ClientTickEvents.END_CLIENT_TICK.register(HeldLight::tick);

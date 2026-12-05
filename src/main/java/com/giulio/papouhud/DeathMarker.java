@@ -20,6 +20,8 @@ import java.util.UUID;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.reflect.TypeToken;
+import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
+import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
@@ -61,6 +63,7 @@ import net.minecraft.world.waypoints.WaypointStyleAssets;
  *
  * <p>Tutto lato client: funziona su qualsiasi server. I teschi sono salvati per server o mondo in
  * config/papouhud-deaths.json, cosi' restano anche uscendo dal gioco (gli oggetti restano anche loro).
+ * Il comando {@code /death clear} (solo nel proprio gioco) li toglie tutti, timer compresi.
  */
 final class DeathMarker {
 	static final int DURATION_TICKS = 5 * 60 * 20;
@@ -320,6 +323,38 @@ final class DeathMarker {
 				manager.untrackWaypoint(marker.waypoint);
 			}
 		}
+	}
+
+	/** Il comando /death clear, che il gioco esegue da se' senza mandarlo al server. */
+	static void registerCommand() {
+		ClientCommandRegistrationCallback.EVENT.register((dispatcher, buildContext) -> dispatcher.register(
+				ClientCommands.literal("death").then(ClientCommands.literal("clear").executes(context -> {
+					List<Marker> removed = clearAll();
+					if (removed.isEmpty()) {
+						context.getSource().sendFeedback(message(Component.translatable("papouhud.death.clear_none")));
+					} else {
+						MutableComponent list = Component.empty();
+						for (int i = 0; i < removed.size(); i++) {
+							if (i > 0) {
+								list.append(Component.literal(", "));
+							}
+							list.append(removed.get(i).color.label());
+						}
+						context.getSource().sendFeedback(message(Component.translatable("papouhud.death.cleared", list)));
+					}
+					return removed.size();
+				}))));
+	}
+
+	/** Toglie tutti i teschi di questo mondo o server (dalla locator bar, dai timer e dal file) e li restituisce. */
+	static List<Marker> clearAll() {
+		List<Marker> removed = new ArrayList<>(markers);
+		for (Marker marker : removed) {
+			untrack(marker);
+		}
+		markers.clear();
+		save();
+		return removed;
 	}
 
 	private static void remove(Marker marker) {

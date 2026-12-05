@@ -47,6 +47,8 @@
 	"papouhud.death.replaced": "%s rimosso per fare posto al nuovo.",
 	"papouhud.death.active": "Teschi ancora attivi: %s",
 	"papouhud.death.active_entry": "%s a %s (%s)",
+	"papouhud.death.cleared": "Teschi rimossi: %s.",
+	"papouhud.death.clear_none": "Nessun teschio da rimuovere.",
 	"papouhud.death.color.red": "rosso",
 	"papouhud.death.color.yellow": "giallo",
 	"papouhud.death.color.aqua": "azzurro",
