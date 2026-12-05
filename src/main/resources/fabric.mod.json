@@ -3,7 +3,7 @@
 	"id": "papouhud",
 	"version": "${version}",
 	"name": "Papou HUD",
-	"description": "Mostra in alto a sinistra nome, distanza, armatura e vita degli altri giocatori (tutti, anche lontani, se il server ha Papou HUD), piu' una bussola con le coordinate in alto al centro e l'XP accumulata nelle fornaci.",
+	"description": "Mostra in alto a sinistra nome, distanza, armatura e vita degli altri giocatori (tutti, anche lontani, se il server ha Papou HUD), piu' una bussola con le coordinate in alto al centro, l'XP accumulata nelle fornaci e la luce delle torce in mano agli amici.",
 	"authors": [
 		"Giulio"
 	],

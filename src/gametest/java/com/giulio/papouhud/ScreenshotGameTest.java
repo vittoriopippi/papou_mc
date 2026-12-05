@@ -28,13 +28,15 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.phys.Vec3;
 
 /**
  * Takes the README screenshots (run with {@code ./gradlew runClientGameTest}). They are saved in
  * the run directory's {@code screenshots} folder: friend panels + compass + coordinates, friends far
- * away, the settings menu, furnace XP, the death marker and the update popup. Along the way it checks
- * that the integrated server sends the player list with the right armor.
+ * away, the settings menu, mob health, a friend's torch lighting a dark room, furnace XP, the death
+ * marker and the update popup. Along the way it checks that the integrated server sends the player
+ * list with the right armor, and that the torch light follows the friend and leaves no glow behind.
  *
  * <p>Skipped when {@code PAPOUHUD_TEST_SERVER} is set: then only {@link ServerGameTest} runs.
  */
@@ -101,6 +103,8 @@ public class ScreenshotGameTest implements FabricClientGameTest {
 			mobHealth(context, world);
 
 			farFriends(context);
+
+			heldLight(context, world);
 
 			furnaceXp(context, world);
 			deathMarker(context, world);
@@ -412,6 +416,160 @@ public class ScreenshotGameTest implements FabricClientGameTest {
 		addFriend(level, me, 2, "Alex", base.add(right.scale(1.8)), 7.0f,
 				new Item[] {Items.LEATHER_HELMET, null, null, null},
 				new float[] {0.7f, 0.0f, 0.0f, 0.0f});
+	}
+
+	/** Inside of the dark room used by {@link #heldLight}: x 41..55, y -60..-54, z -7..7. */
+	private static final BlockPos ROOM_MIN = new BlockPos(41, -60, -7);
+	private static final BlockPos ROOM_MAX = new BlockPos(55, -54, 7);
+	private static final int TORCH_FRIEND_ID = 900_100;
+
+	/**
+	 * A friend holding a torch in a closed, dark room lights it up around them (screenshot). Then checks,
+	 * block by block, that the light follows them as they walk, that it comes back where the server
+	 * overwrites it (a torch placed and removed nearby, while they walk), that the server's own light
+	 * never gets any of it, that once the torch is put away the client's light is exactly the server's
+	 * again (no glow left behind), that our own torch lights up too without shaders, and the menu switch.
+	 */
+	private static void heldLight(ClientGameTestContext context, TestSingleplayerContext world) {
+		world.getServer().runCommand("fill 40 -61 -8 56 -53 8 minecraft:stone_bricks hollow");
+		world.getServer().runCommand("fill 41 -61 -7 55 -61 7 minecraft:spruce_planks");
+		world.getServer().runCommand("setblock 55 -60 -7 minecraft:crafting_table");
+		world.getServer().runCommand("setblock 55 -60 -6 minecraft:chest[facing=west]");
+		world.getServer().runCommand("tp @a 42.5 -60 0.5 -90 12");
+		world.getConnection().waitForClientboundPackets();
+		waitForRoomLight(context, world, null, 0, "the dark room, before the friend comes in");
+
+		// The friend's eyes are in the block above their feet: that's where the torch's light starts.
+		context.runOnClient(mc -> addTorchFriend(mc.level, 48.5, -1.5));
+		waitForRoomLight(context, world, new BlockPos(48, -59, -2), 14, "the friend's torch");
+		int serverLight = world.getServer().computeOnServer(server ->
+				server.overworld().getBrightness(LightLayer.BLOCK, new BlockPos(48, -59, -2)));
+		if (serverLight != 0) {
+			throw new AssertionError("Torch in hand: the server's own light changed too (" + serverLight + ")");
+		}
+		context.runOnClient(mc -> PapouConfig.get().panelsEnabled = false);
+		context.waitTicks(40);
+		context.takeScreenshot(options("torch-light"));
+		context.runOnClient(mc -> PapouConfig.get().panelsEnabled = true);
+
+		// The light walks with the friend.
+		context.runOnClient(mc -> torchFriend(mc).snapTo(51.5, -60, -1.5, 90.0f, 0.0f));
+		waitForRoomLight(context, world, new BlockPos(51, -59, -2), 14, "the friend's torch, 3 blocks further");
+
+		// The server sends its own light for the sections around a torch placed next to the friend, which
+		// replaces ours there: it must come back.
+		world.getServer().runCommand("setblock 47 -60 2 minecraft:torch");
+		waitForRoomLight(context, world, new BlockPos(51, -59, -2), 14, "the friend's torch, after the server's light");
+
+		// Walking while the server keeps sending light: a torch on the floor goes on and off every 3 ticks.
+		for (int step = 0; step < 36; step++) {
+			double x = 43.5 + (step < 18 ? step % 12 : 11 - step % 12);
+			double z = step % 2 == 0 ? -1.5 : -2.5;
+			context.runOnClient(mc -> torchFriend(mc).snapTo(x, -60, z, 90.0f, 0.0f));
+			if (step % 3 == 0) {
+				world.getServer().runCommand("setblock 47 -60 2 minecraft:" + (step % 6 == 0 ? "air" : "torch"));
+			}
+			context.waitTick();
+		}
+		world.getServer().runCommand("setblock 47 -60 2 minecraft:torch");
+		BlockPos last = context.computeOnClient(mc ->
+				BlockPos.containing(torchFriend(mc).getX(), torchFriend(mc).getEyeY(), torchFriend(mc).getZ()));
+		waitForRoomLight(context, world, last, 14, "the friend's torch, after walking around");
+
+		// Torch away: exactly the server's light again, nothing left glowing.
+		context.runOnClient(mc -> torchFriend(mc).setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY));
+		waitForRoomLight(context, world, null, 0, "the torch put away");
+
+		// A soul lantern in the other hand: light 10.
+		context.runOnClient(mc -> torchFriend(mc).setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(Items.SOUL_LANTERN)));
+		waitForRoomLight(context, world, last, 10, "a soul lantern in the friend's other hand");
+		context.runOnClient(mc -> torchFriend(mc).setItemSlot(EquipmentSlot.OFFHAND, ItemStack.EMPTY));
+		waitForRoomLight(context, world, null, 0, "the soul lantern put away");
+
+		// Our own torch: lit too, since this game has no shaders.
+		world.getServer().runCommand("item replace entity @a weapon.mainhand with minecraft:torch");
+		waitForRoomLight(context, world, new BlockPos(42, -59, 0), 14, "our own torch, without shaders");
+		world.getServer().runCommand("item replace entity @a weapon.mainhand with minecraft:air");
+		waitForRoomLight(context, world, null, 0, "our own torch put away");
+
+		// The switch in the menu.
+		context.runOnClient(mc -> {
+			PapouConfig.get().heldLightEnabled = false;
+			torchFriend(mc).setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.TORCH));
+		});
+		context.waitTicks(5);
+		waitForRoomLight(context, world, null, 0, "the friend's torch with the light switched off");
+		context.runOnClient(mc -> PapouConfig.get().heldLightEnabled = true);
+		waitForRoomLight(context, world, last, 14, "the friend's torch with the light switched on again");
+
+		context.runOnClient(mc -> mc.level.removeEntity(TORCH_FRIEND_ID, Entity.RemovalReason.DISCARDED));
+		waitForRoomLight(context, world, null, 0, "the friend gone");
+		world.getServer().runCommand("fill 40 -61 -8 56 -53 8 minecraft:air");
+		world.getServer().runCommand("fill 40 -61 -8 56 -61 8 minecraft:grass_block");
+		world.getServer().runCommand("tp @a 0 -60 0 " + YAW + " 8");
+		world.getConnection().waitForClientboundPackets();
+		world.getConnection().waitForChunksRender();
+	}
+
+	private static void addTorchFriend(ClientLevel level, double x, double z) {
+		RemotePlayer friend = new RemotePlayer(level, new GameProfile(UUID.nameUUIDFromBytes("Papou".getBytes()), "Papou"));
+		friend.setId(TORCH_FRIEND_ID);
+		friend.snapTo(x, -60, z, 90.0f, 0.0f);
+		friend.setYHeadRot(90.0f);
+		friend.setYBodyRot(90.0f);
+		friend.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.TORCH));
+		level.addEntity(friend);
+	}
+
+	private static RemotePlayer torchFriend(net.minecraft.client.Minecraft mc) {
+		return (RemotePlayer) mc.level.getEntity(TORCH_FRIEND_ID);
+	}
+
+	/** Block light of every block inside the room, in a fixed order; -1 where there is a block (not air). */
+	private static int[] roomLight(Level level) {
+		int[] light = new int[15 * 7 * 15];
+		int i = 0;
+		for (BlockPos pos : BlockPos.betweenClosed(ROOM_MIN, ROOM_MAX)) {
+			light[i++] = level.getBlockState(pos).isAir() ? level.getBrightness(LightLayer.BLOCK, pos) : -1;
+		}
+		return light;
+	}
+
+	/**
+	 * Waits until the client's light in the room is the server's, plus (with a {@code source}) the light of
+	 * a torch of {@code level} there: in an empty room, level minus the number of blocks walked to get there.
+	 * Only air counts (the furniture in the corner and the torch on the floor are skipped).
+	 */
+	private static void waitForRoomLight(ClientGameTestContext context, TestSingleplayerContext world, BlockPos source,
+			int level, String what) {
+		String problem = null;
+		for (int attempt = 0; attempt < 60; attempt++) {
+			context.waitTick();
+			int[] client = context.computeOnClient(mc -> roomLight(mc.level));
+			int[] server = world.getServer().computeOnServer(s -> roomLight(s.overworld()));
+			problem = null;
+			int i = 0;
+			for (BlockPos pos : BlockPos.betweenClosed(ROOM_MIN, ROOM_MAX)) {
+				int expected = server[i];
+				if (expected < 0 || client[i] < 0) {
+					i++;
+					continue;
+				}
+				if (source != null) {
+					expected = Math.max(expected, level - pos.distManhattan(source));
+				}
+				if (client[i] != expected) {
+					problem = "at " + pos.toShortString() + " light " + client[i] + ", expected " + expected
+							+ " (server " + server[i] + ")";
+					break;
+				}
+				i++;
+			}
+			if (problem == null) {
+				return;
+			}
+		}
+		throw new AssertionError("Torch light, " + what + ": " + problem);
 	}
 
 	private static void addFriend(ClientLevel level, LocalPlayer me, int index, String name, Vec3 pos, float health,

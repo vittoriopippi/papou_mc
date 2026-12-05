@@ -41,6 +41,9 @@ public final class PapouConfig {
 	/** La vita dei mob vicini, in cuori, sopra la loro testa (vedi MobHealthLabel). */
 	public boolean mobHealthEnabled = true;
 
+	/** Le torce (e gli altri oggetti luminosi) in mano ai giocatori illuminano intorno a loro (vedi HeldLight). */
+	public boolean heldLightEnabled = true;
+
 	/** Dimensione dell'HUD in percento (100 = normale). Cambia dal menu con - e +. */
 	public int hudScale = 100;
 

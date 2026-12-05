@@ -3,6 +3,8 @@
   "package": "com.giulio.papouhud.mixin",
   "compatibilityLevel": "JAVA_25",
   "client": [
+    "BlockLightEngineMixin",
+    "ClientPacketListenerMixin",
     "EntityRendererMixin"
   ],
   "injectors": {

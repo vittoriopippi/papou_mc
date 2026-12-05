@@ -10,6 +10,7 @@ A client-side [Fabric](https://fabricmc.net/) mod for Minecraft that adds a smal
 - **Death markers** – after each death, a skull of its own color on the locator bar points to where you died, for as long as your dropped items last, with reminders in chat.
 - **Inventory Sorter on any server** – with [Inventory Sorter](https://modrinth.com/mod/inventory-sorting) set to "Sort by: Category", chests are sorted by category on servers without Inventory Sorter too, such as Paper (see [Inventory Sorter](#inventory-sorter)).
 - **Mob health** – nearby mobs show their health in hearts over their heads.
+- **Torch light** – a friend holding a torch (or a lantern, glowstone...) lights up the blocks around them, as a placed torch would.
 - **Update check** – when a new version is released, a popup at startup offers to install it.
 
 ![Friend panels in the top-left corner, compass and coordinates at the top](docs/screenshots/hud.png)
@@ -122,6 +123,18 @@ Mobs within 20 blocks show their health over their heads, in hearts like your ow
 
 Everything happens in your own game, so it works on any server.
 
+## Torch light
+
+When a friend holds a torch in either hand, the blocks around them light up as if the torch were placed where their head is, and the light walks with them. Minecraft only lights up placed blocks, and shader packs light only the torch in your own hand, so without this a friend exploring a cave with a torch stays in the dark.
+
+![A friend holding a torch lights up a dark room around them](docs/screenshots/torch-light.png)
+
+- **What gives light:** any block that gives off light when placed, at the same level: torch 14, lantern, glowstone and sea lantern 15, soul torch and soul lantern 10, redstone torch 7. A lava bucket gives 15. With a light in each hand, the brighter one counts.
+- **Real light:** it is block light in your own game, so blocks (with Sodium too), mobs, the friend themselves and shader packs (Iris) all show it. The server knows nothing about it: it works on any server, and nobody else needs the mod for you to see it.
+- **Your own torch:** with an Iris shader pack on, the shader already lights the torch in your hand, so Papou HUD leaves it alone (two lights would add up). Without shaders, your torch lights up too.
+- **Far away:** friends near the edge of your render distance give no light; there it would barely show.
+- Turn it on or off in the settings menu (`M`), row **Torch light**.
+
 ## Inventory Sorter
 
 [Inventory Sorter](https://modrinth.com/mod/inventory-sorting) can sort by name or by category ("Sort by: Category", the same order as the creative inventory: building blocks, then natural blocks, tools, food and so on). To switch, hover over its sort button in a chest and scroll the mouse wheel; the tooltip shows the current method.
@@ -155,6 +168,7 @@ Settings are saved automatically to `config/papou.json` in your game directory:
   "checkForUpdates": true,
   "deathMarkerEnabled": true,
   "mobHealthEnabled": true,
+  "heldLightEnabled": true,
   "hudScale": 100,
   "configVersion": 3,
   "keyPanels": 11,
@@ -176,7 +190,7 @@ You need JDK 25. Then:
 ./gradlew build
 ```
 
-The mod jar is written to `build/libs/papouhud-<version>.jar` and the Paper plugin to `paper/build/libs/papouhud-paper-<version>.jar`. `build` also runs the unit tests (`./gradlew test`), which check that the mod and the plugin write the friends and furnace XP packets byte for byte the same way, against [`src/test/resources/players-v1.hex`](src/test/resources/players-v1.hex) and [`src/test/resources/furnace-xp-v1.hex`](src/test/resources/furnace-xp-v1.hex). To start a development client with the mod loaded:
+The mod jar is written to `build/libs/papouhud-<version>.jar` and the Paper plugin to `paper/build/libs/papouhud-paper-<version>.jar`. `build` also runs the unit tests (`./gradlew test`), which check that the mod and the plugin write the friends and furnace XP packets byte for byte the same way, against [`src/test/resources/players-v1.hex`](src/test/resources/players-v1.hex) and [`src/test/resources/furnace-xp-v1.hex`](src/test/resources/furnace-xp-v1.hex). They also check that the torch light reaches only your own game's light, never the server's. To start a development client with the mod loaded:
 
 ```bash
 ./gradlew runClient
@@ -184,7 +198,7 @@ The mod jar is written to `build/libs/papouhud-<version>.jar` and the Paper plug
 
 The mod version is set in [`gradle.properties`](gradle.properties). To publish a release, write its notes in `release-notes/v<version>.md`, then push a `v<version>` tag: the [release workflow](.github/workflows/release.yml) builds both jars, runs the tests and publishes the release with `papouhud-<version>.jar` (the jar the update check downloads), its sources and `papouhud-paper-<version>.jar`.
 
-The README screenshots are produced by a [client game test](src/gametest/java/com/giulio/papouhud/ScreenshotGameTest.java), which opens a game window, sets up the scene and saves them to `build/run/clientGameTest/screenshots`:
+The README screenshots are produced by a [client game test](src/gametest/java/com/giulio/papouhud/ScreenshotGameTest.java), which opens a game window, sets up the scene and saves them to `build/run/clientGameTest/screenshots`. Along the way it checks the torch light block by block against the built-in server's own light (it must follow the friend, come back after the server overwrites it, and leave nothing glowing once the torch is put away):
 
 ```bash
 ./gradlew runClientGameTest
