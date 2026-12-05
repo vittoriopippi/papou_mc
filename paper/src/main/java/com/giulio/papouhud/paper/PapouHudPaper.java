@@ -18,6 +18,8 @@ import org.bukkit.plugin.java.JavaPlugin;
  *       volte al secondo, cosi' i pannelli mostrano tutti, anche lontani o in un'altra dimensione;</li>
  *   <li>a tutti gli altri (Bedrock/Xbox via Geyser, Java senza mod) mostra le barre degli amici
  *       ({@link FriendBars}).</li>
+ *   <li>a chi ha la mod manda l'XP accumulata nella fornace aperta, e gliela da' quando preme il
+ *       pulsante "prendi l'XP" ({@link FurnaceXp});</li>
  *   <li>toglie il click dei dropper che scattano vuoti, per tutti ({@link QuietDroppers}).</li>
  * </ul>
  */
@@ -38,6 +40,11 @@ public final class PapouHudPaper extends JavaPlugin {
 	public void onEnable() {
 		getServer().getMessenger().registerOutgoingPluginChannel(this, PlayersPacket.CHANNEL);
 		getServer().getMessenger().registerOutgoingPluginChannel(this, FurnaceXp.CHANNEL);
+		furnaceXp = new FurnaceXp(getLogger());
+		// Il pulsante "prendi l'XP" della mod (il client lo mostra solo se il server ha questo canale).
+		getServer().getMessenger().registerIncomingPluginChannel(this, FurnaceXp.TAKE_CHANNEL,
+				// Sul thread principale del server, come il resto: i messaggi possono arrivare da quello della rete.
+				(channel, player, data) -> getServer().getScheduler().runTask(this, () -> furnaceXp.take(player, data)));
 
 		bars = new FriendBars(this, includeSelf);
 		getServer().getPluginManager().registerEvents(bars, this);
@@ -50,7 +57,6 @@ public final class PapouHudPaper extends JavaPlugin {
 		getServer().getScheduler().runTaskTimer(this, this::sendPlayers, PACKET_INTERVAL_TICKS, PACKET_INTERVAL_TICKS);
 		getServer().getScheduler().runTaskTimer(this,
 				() -> bars.update(getServer().getOnlinePlayers()), BAR_INTERVAL_TICKS, BAR_INTERVAL_TICKS);
-		furnaceXp = new FurnaceXp(getLogger());
 		getServer().getScheduler().runTaskTimer(this,
 				() -> furnaceXp.tick(getServer().getOnlinePlayers(),
 						(player, data) -> player.sendPluginMessage(this, FurnaceXp.CHANNEL, data)),

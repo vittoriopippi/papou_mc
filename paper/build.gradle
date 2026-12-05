@@ -47,4 +47,7 @@ test {
 	def furnaceGolden = rootProject.file("src/test/resources/furnace-xp-v1.hex")
 	inputs.file(furnaceGolden)
 	systemProperty "papouhud.golden.furnace", furnaceGolden.absolutePath
+	def takeGolden = rootProject.file("src/test/resources/furnace-take-xp-v1.hex")
+	inputs.file(takeGolden)
+	systemProperty "papouhud.golden.furnaceTake", takeGolden.absolutePath
 }

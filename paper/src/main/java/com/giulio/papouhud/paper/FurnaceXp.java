@@ -1,6 +1,8 @@
 package com.giulio.papouhud.paper;
 
+import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
+import java.io.DataInputStream;
 import java.io.DataOutputStream;
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -25,9 +27,14 @@ import org.bukkit.inventory.Inventory;
  * ha un metodo per leggerlo, ma sul server, che usa i nomi di Mojang, i campi sono pubblici:
  * {@code ServerPlayer.containerMenu.containerId}. Se un giorno non ci fossero piu', la funzione si
  * spegne con un avviso nel log e il resto del plugin continua a funzionare.
+ *
+ * <p>Quando il giocatore preme il pulsante "prendi l'XP" della mod arriva {@link #TAKE_CHANNEL}: l'XP
+ * gli viene data come quando ritira il prodotto (vedi {@link #take}).
  */
 final class FurnaceXp {
 	static final String CHANNEL = "papouhud:furnace_xp";
+	/** Client -> server: l'id del menu della fornace di cui prendere l'XP (come TakeFurnaceXpPayload nella mod). */
+	static final String TAKE_CHANNEL = "papouhud:furnace_take_xp";
 
 	private final Logger logger;
 	/** Ultimo valore inviato a ogni giocatore: id del menu nei 32 bit alti, XP nei 32 bassi. */
@@ -36,6 +43,10 @@ final class FurnaceXp {
 	private Field containerMenu;
 	private Field containerId;
 	private boolean broken;
+	private Field furnaceContainer;
+	private Method award;
+	private Object emptyStack;
+	private boolean takeBroken;
 
 	FurnaceXp(Logger logger) {
 		this.logger = logger;
@@ -95,6 +106,89 @@ final class FurnaceXp {
 			throw new UncheckedIOException(e);
 		}
 		return bytes.toByteArray();
+	}
+
+	/**
+	 * Il pulsante "prendi l'XP": se il giocatore ha ancora aperta la fornace del menu {@code data}, la
+	 * fornace gli da' XP e ricette come quando ritira il prodotto (sfere di esperienza dove sta lui; Paper
+	 * chiama BlockExpEvent, come quando la si rompe). Il prodotto resta dov'e'.
+	 *
+	 * <p>Paper non ha un metodo per farlo: si chiama quello del gioco, per riflessione, sul menu aperto
+	 * ({@code AbstractFurnaceMenu.container} e' la fornace). Paper gli ha aggiunto due parametri (oggetto e
+	 * quantita' ritirati, per FurnaceExtractEvent): con quantita' 0 quell'evento non parte.
+	 */
+	void take(Player player, byte[] data) {
+		if (broken || takeBroken) {
+			return;
+		}
+		int requested;
+		try {
+			requested = readWindowId(data);
+		} catch (IOException e) {
+			return;
+		}
+		if (!(player.getOpenInventory().getTopInventory() instanceof FurnaceInventory) || windowId(player) != requested) {
+			return;
+		}
+		try {
+			Object handle = getHandle.invoke(player);
+			Object menu = containerMenu.get(handle);
+			if (furnaceContainer == null) {
+				furnaceContainer = field(menu.getClass(), "container");
+			}
+			Object furnace = furnaceContainer.get(menu);
+			if (award == null) {
+				for (Method method : furnace.getClass().getMethods()) {
+					if (method.getName().equals("awardUsedRecipesAndPopExperience")
+							&& (award == null || method.getParameterCount() > award.getParameterCount())) {
+						award = method;
+					}
+				}
+				if (award == null) {
+					throw new NoSuchMethodException("awardUsedRecipesAndPopExperience");
+				}
+				if (award.getParameterCount() == 3) {
+					emptyStack = award.getParameterTypes()[1].getField("EMPTY").get(null);
+				}
+			}
+			if (award.getParameterCount() == 3) {
+				award.invoke(furnace, handle, emptyStack, 0);
+			} else {
+				award.invoke(furnace, handle);
+			}
+		} catch (ReflectiveOperationException | RuntimeException e) {
+			takeBroken = true;
+			logger.warning("Taking furnace XP with the button turned off: can't reach the furnace on this server (" + e + ")");
+		}
+	}
+
+	/** Il primo campo con questo nome, nella classe o in quelle da cui deriva, reso leggibile. */
+	private static Field field(Class<?> type, String name) throws NoSuchFieldException {
+		for (Class<?> c = type; c != null; c = c.getSuperclass()) {
+			try {
+				Field field = c.getDeclaredField(name);
+				field.setAccessible(true);
+				return field;
+			} catch (NoSuchFieldException e) {
+				// Avanti con la superclasse.
+			}
+		}
+		throw new NoSuchFieldException(name);
+	}
+
+	/** I byte di TakeFurnaceXpPayload nella mod: solo l'id del menu (VarInt). */
+	static int readWindowId(byte[] data) throws IOException {
+		try (DataInputStream in = new DataInputStream(new ByteArrayInputStream(data))) {
+			int value = 0;
+			for (int shift = 0; shift < 35; shift += 7) {
+				int b = in.readUnsignedByte();
+				value |= (b & 0x7F) << shift;
+				if ((b & 0x80) == 0) {
+					return value;
+				}
+			}
+			throw new IOException("VarInt too long");
+		}
 	}
 
 	/** L'id della finestra aperta, o -1 (e funzione spenta) se il server non lo lascia leggere. */

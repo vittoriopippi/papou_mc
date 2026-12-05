@@ -6,7 +6,7 @@ A client-side [Fabric](https://fabricmc.net/) mod for Minecraft that adds a smal
 - **Compass** – a strip at the top of the screen with cardinal/intercardinal directions (north in red) and the current heading in degrees.
 - **XYZ coordinates** – your block position, right below the compass.
 - **Settings menu** – show or hide each element and rebind every shortcut in game.
-- **Furnace XP** – furnaces, smokers and blast furnaces show how much XP they are holding, and the level you would reach by taking it, next to their title.
+- **Furnace XP** – furnaces, smokers and blast furnaces show how much XP they are holding, and the level you would reach by taking it, next to their title, with a button to take it without breaking the furnace.
 - **Death markers** – after each death, a skull of its own color on the locator bar points to where you died, for as long as your dropped items last, with reminders in chat. `/death clear` removes them all.
 - **Inventory Sorter on any server** – with [Inventory Sorter](https://modrinth.com/mod/inventory-sorting) set to "Sort by: Category", chests are sorted by category on servers without Inventory Sorter too, such as Paper (see [Inventory Sorter](#inventory-sorter)).
 - **Mob health** – nearby mobs show their health in hearts over their heads.
@@ -86,12 +86,18 @@ When you open a furnace, smoker or blast furnace, the amount of XP it has stored
 
 The level counts the whole points (15 of 15.4). If you wear or hold damaged gear with **Mending**, the XP repairs it first, so you would reach a lower level: the tooltip warns you when that's the case.
 
+### Taking the XP
+
+The game gives you a furnace's XP only when you take its output, so a furnace emptied by a hopper keeps it until you break it. The button with the Bottle o' Enchanting, in the top left above the recipe book button, gives it to you right away: the server hands it out exactly as when you take the output (the same XP orbs, the same recipes unlocked), and the output stays in the furnace. The button shows only while there is XP to take, and only on servers that can do it (Papou HUD 1.4.9 or later as a mod or Paper plugin, see below).
+
+![The take the XP button in the top left of a furnace, with its tooltip](docs/screenshots/furnace-take-xp.png)
+
 Stored XP only exists on the server: the game never sends it to players. Papou HUD therefore reads it on the server side and sends it to players who have the mod:
 
 - **Singleplayer** works out of the box.
 - **Hosting with Essential or Open to LAN**: the world runs inside the host's game, so it works as long as the **host** has Papou HUD. Each friend also needs the mod to see the number.
 - **Dedicated server**: install Papou HUD in the server's `mods` folder as well.
-- **Paper server**: the Papou HUD plugin (`papouhud-paper-<version>.jar`, 1.4.6 or later) sends it too.
+- **Paper server**: the Papou HUD plugin (`papouhud-paper-<version>.jar`, 1.4.6 or later) sends it too, and from 1.4.9 hands it out with the button.
 
 On a server without the mod or the plugin the XP line simply doesn't appear, and everything else keeps working. The value is the exact total; when you take the output, the game rounds any fraction randomly (e.g. 15.4 gives 15 XP, or 16 with a 40% chance).
 

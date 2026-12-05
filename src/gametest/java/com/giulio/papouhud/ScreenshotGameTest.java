@@ -8,6 +8,7 @@ import java.util.UUID;
 import com.mojang.authlib.GameProfile;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
+import net.fabricmc.fabric.api.client.screen.v1.Screens;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.world.level.storage.LevelResource;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
@@ -19,6 +20,7 @@ import net.minecraft.core.GlobalPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.client.gui.screens.inventory.AbstractFurnaceScreen;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
@@ -171,7 +173,40 @@ public class ScreenshotGameTest implements FabricClientGameTest {
 		context.getInput().setCursorPos(badge[0], badge[1]);
 		context.waitTicks(5);
 		context.takeScreenshot(options("furnace-xp-tooltip"));
+
+		// The button in the top left takes the XP without touching the output: level 23, 12 ingots still there.
+		int[] button = context.computeOnClient(client -> {
+			FurnaceXpOverlay.TakeXpButton take = takeXpButton(client);
+			if (take == null || !take.visible) {
+				throw new AssertionError("No 'take the XP' button in the furnace");
+			}
+			int scale = client.getWindow().getGuiScale();
+			return new int[] {(take.getX() + 10) * scale, (take.getY() + 9) * scale};
+		});
+		context.getInput().setCursorPos(button[0], button[1]);
+		context.waitTicks(5);
+		context.takeScreenshot(options("furnace-take-xp"));
+		// A real left click. Since 26.3 mouse buttons are numbered like SDL's: left is 1, not GLFW's 0.
+		context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+		context.waitFor(client -> FurnaceXpOverlay.xp == 0.0f && client.player.experienceLevel == 23, 100);
+		String furnaceAfter = world.getServer().computeOnServer(server -> {
+			AbstractFurnaceBlockEntity furnace = (AbstractFurnaceBlockEntity) server.overworld().getBlockEntity(pos);
+			return furnace.recipesUsed.size() + " recipes, " + furnace.getItem(2).getCount() + " "
+					+ BuiltInRegistries.ITEM.getKey(furnace.getItem(2).getItem());
+		});
+		if (!furnaceAfter.equals("0 recipes, 12 minecraft:iron_ingot")) {
+			throw new AssertionError("After the 'take the XP' button the furnace holds " + furnaceAfter);
+		}
+		// The button follows the XP on the next frame.
+		context.waitFor(client -> !takeXpButton(client).visible, 20);
 		context.setScreen(() -> null);
+	}
+
+	static FurnaceXpOverlay.TakeXpButton takeXpButton(net.minecraft.client.Minecraft client) {
+		return Screens.getWidgets(client.gui.screen()).stream()
+				.filter(widget -> widget instanceof FurnaceXpOverlay.TakeXpButton)
+				.map(widget -> (FurnaceXpOverlay.TakeXpButton) widget)
+				.findFirst().orElse(null);
 	}
 
 	/**

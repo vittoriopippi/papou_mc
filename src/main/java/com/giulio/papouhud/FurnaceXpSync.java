@@ -19,7 +19,7 @@ import net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity;
 /**
  * Lato server (anche il server integrato di chi ospita in singleplayer/Essential): a chi ha aperta
  * una fornace, un affumicatoio o un altoforno manda l'XP accumulata, solo se ha Papou HUD e solo
- * quando il valore cambia.
+ * quando il valore cambia. E, quando il giocatore preme il pulsante accanto all'XP, gliela da' (vedi {@link #take}).
  */
 final class FurnaceXpSync {
 	private static final int INTERVAL_TICKS = 5;
@@ -55,6 +55,17 @@ final class FurnaceXpSync {
 		}
 		LAST_SENT.clear();
 		LAST_SENT.putAll(stillOpen);
+	}
+
+	/**
+	 * Il pulsante "prendi l'XP": se il giocatore ha ancora aperta quella fornace, gli da' l'XP e le ricette
+	 * come quando ritira il prodotto (sfere di esperienza dove sta lui), senza toccare il prodotto.
+	 */
+	static void take(ServerPlayer player, int containerId) {
+		if (player.containerMenu instanceof AbstractFurnaceMenu menu && menu.containerId == containerId
+				&& menu.container instanceof AbstractFurnaceBlockEntity furnace && menu.stillValid(player)) {
+			furnace.awardUsedRecipesAndPopExperience(player);
+		}
 	}
 
 	/** Somma, per ogni ricetta cotta, volte x XP della ricetta (come fa il gioco quando si ritira l'output). */
