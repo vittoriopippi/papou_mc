@@ -36,7 +36,7 @@ public class PapouConfigScreen extends Screen {
 	@Override
 	protected void init() {
 		int cx = this.width / 2;
-		int top = this.height / 4;
+		int top = top();
 
 		for (int i = 0; i < elementKeys.length; i++) {
 			final int row = i;
@@ -81,6 +81,15 @@ public class PapouConfigScreen extends Screen {
 				.bounds(cx - 100, top + rows() * ROW_HEIGHT + 10, 200, 20).build());
 
 		refreshLabels();
+	}
+
+	/**
+	 * Dove inizia la prima riga: a un quarto dello schermo, o piu' in alto se lo schermo e' basso (720p con
+	 * scala dell'interfaccia 3), cosi' il pulsante Fatto ci sta sempre. Titolo e intestazioni stanno sopra.
+	 */
+	private int top() {
+		int below = rows() * ROW_HEIGHT + 10 + 20 + 2;
+		return Math.max(40, Math.min(this.height / 4, this.height - below));
 	}
 
 	/** Righe del menu: gli elementi, la dimensione dell'HUD, la vita dei mob e la luce delle torce. */
@@ -175,7 +184,7 @@ public class PapouConfigScreen extends Screen {
 		super.extractRenderState(graphics, mouseX, mouseY, partialTick);
 
 		int cx = this.width / 2;
-		int top = this.height / 4;
+		int top = top();
 
 		graphics.centeredText(this.font, this.title, cx, top - 36, 0xFFFFFFFF);
 		graphics.text(this.font, Component.translatable("papouhud.config.column_show"), cx - 20, top - 14, 0xFFAAAAAA, true);
@@ -194,8 +203,11 @@ public class PapouConfigScreen extends Screen {
 		graphics.text(this.font, Component.translatable("papouhud.config.held_light"), cx - 160,
 				sizeY + 2 * ROW_HEIGHT + 6, 0xFFFFFFFF, true);
 
-		graphics.centeredText(this.font, Component.translatable("papouhud.config.hint"),
-				cx, top + rows() * ROW_HEIGHT + 38, 0xFF888888);
+		// Il suggerimento sotto Fatto, solo se c'e' posto.
+		int hintY = top + rows() * ROW_HEIGHT + 38;
+		if (hintY + this.font.lineHeight <= this.height) {
+			graphics.centeredText(this.font, Component.translatable("papouhud.config.hint"), cx, hintY, 0xFF888888);
+		}
 	}
 
 	@Override

@@ -127,7 +127,9 @@ Everything happens in your own game, so it works on any server.
 
 When a friend holds a torch in either hand, the blocks around them light up as if the torch were placed where their head is, and the light walks with them. Minecraft only lights up placed blocks, and shader packs light only the torch in your own hand, so without this a friend exploring a cave with a torch stays in the dark.
 
-![A friend holding a torch lights up a dark room around them](docs/screenshots/torch-light.png)
+| Torch light off | Torch light on |
+| --- | --- |
+| ![A friend holding a torch in a closed room: all dark](docs/screenshots/torch-light-off.png) | ![The same friend lights up the room around them](docs/screenshots/torch-light.png) |
 
 - **What gives light:** any block that gives off light when placed, at the same level: torch 14, lantern, glowstone and sea lantern 15, soul torch and soul lantern 10, redstone torch 7. A lava bucket gives 15. With a light in each hand, the brighter one counts.
 - **Real light:** it is block light in your own game, so blocks (with Sodium too), mobs, the friend themselves and shader packs (Iris) all show it. The server knows nothing about it: it works on any server, and nobody else needs the mod for you to see it.

@@ -450,6 +450,13 @@ public class ScreenshotGameTest implements FabricClientGameTest {
 		context.runOnClient(mc -> PapouConfig.get().panelsEnabled = false);
 		context.waitTicks(40);
 		context.takeScreenshot(options("torch-light"));
+		// The same scene with the light switched off, to compare (not a README screenshot).
+		context.runOnClient(mc -> PapouConfig.get().heldLightEnabled = false);
+		waitForRoomLight(context, world, null, 0, "the friend's torch with the light switched off");
+		context.waitTicks(20);
+		context.takeScreenshot(options("torch-light-off"));
+		context.runOnClient(mc -> PapouConfig.get().heldLightEnabled = true);
+		waitForRoomLight(context, world, new BlockPos(48, -59, -2), 14, "the friend's torch with the light on again");
 		context.runOnClient(mc -> PapouConfig.get().panelsEnabled = true);
 
 		// The light walks with the friend.
@@ -512,7 +519,10 @@ public class ScreenshotGameTest implements FabricClientGameTest {
 	}
 
 	private static void addTorchFriend(ClientLevel level, double x, double z) {
-		RemotePlayer friend = new RemotePlayer(level, new GameProfile(UUID.nameUUIDFromBytes("Papou".getBytes()), "Papou"));
+		// Its own UUID: the friends of the first scene are still in the world, and a second entity with the
+		// same UUID is never registered under its id.
+		RemotePlayer friend = new RemotePlayer(level,
+				new GameProfile(UUID.nameUUIDFromBytes("Papou with a torch".getBytes()), "Papou"));
 		friend.setId(TORCH_FRIEND_ID);
 		friend.snapTo(x, -60, z, 90.0f, 0.0f);
 		friend.setYHeadRot(90.0f);
