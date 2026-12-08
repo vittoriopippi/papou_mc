@@ -11,11 +11,12 @@ A client-side [Fabric](https://fabricmc.net/) mod for Minecraft that adds a smal
 - **Inventory Sorter on any server** – with [Inventory Sorter](https://modrinth.com/mod/inventory-sorting) set to "Sort by: Category", chests are sorted by category on servers without Inventory Sorter too, such as Paper (see [Inventory Sorter](#inventory-sorter)).
 - **Mob health** – nearby mobs show their health in hearts over their heads.
 - **Torch light** – a friend holding a torch (or a lantern, glowstone...) lights up the blocks around them, as a placed torch would.
+- **Copper golems that sort right** – a copper golem takes an item straight to the chest that already holds it, instead of the first empty chest it opens (see [Copper golems](#copper-golems)). This one works on the server.
 - **Update check** – when a new version is released, a popup at startup offers to install it.
 
 ![Friend panels in the top-left corner, compass and coordinates at the top](docs/screenshots/hud.png)
 
-Everything works on any server, including vanilla ones, with nothing installed server-side, except the furnace XP and the panels for friends far away. Without help from the server, the friend panels show only the players your client already knows about, i.e. those within render/loading distance.
+Everything works on any server, including vanilla ones, with nothing installed server-side, except the furnace XP, the panels for friends far away and the copper golem fix. Without help from the server, the friend panels show only the players your client already knows about, i.e. those within render/loading distance.
 
 ## Requirements
 
@@ -144,6 +145,24 @@ When a friend holds a torch in either hand, the blocks around them light up as i
 - **Far away:** friends near the edge of your render distance give no light; there it would barely show.
 - Turn it on or off in the settings menu (`M`), row **Torch light**.
 
+## Copper golems
+
+A copper golem takes items from a copper chest and carries them to a chest (or trapped chest) that already holds the same item, or to an empty one. It can't see inside a chest before opening it, so it tries them one at a time, nearest first, spending 3 seconds on each, and leaves the item in the first one that fits. An empty chest always fits. So whenever an empty chest is nearer than the right one, it gets the item.
+
+This hits sorting systems with a leftover chest hardest: an empty chest with a hopper under it that passes on whatever has no chest of its own, to the next station or to a final "unsorted" chest. Tested on a copy of a real sorter (golems in 1×1 cells, three rows of chests in front, the leftover chest above the hopper) in plain Minecraft 26.3: 20% of the items that had a chest ended up with the leftovers, 73% of those for the top right chest.
+
+With Papou HUD on the server, a golem holding an item:
+
+- **skips chests that can't take it** (full of other things, or holding it with no room left), which the game would open for nothing;
+- **goes straight to the chest that already holds it**, when one within its search range has room and is one the golem hasn't tried yet, can reach, isn't locked and can be opened. Until then it skips empty chests too.
+
+Otherwise it goes to the nearest empty chest, as in the game: the leftover chest still gets what has no chest of its own, and a golem that can't reach the right chest never gets stuck. In the same test, every item reached its chest.
+
+- **Singleplayer, Open to LAN and Essential:** the mod in the host's game does it.
+- **Fabric server:** put the mod in the server's `mods` folder.
+- **Paper server:** the plugin, `papouhud-paper-<version>.jar` (1.4.9 or later). On Paper the golem's memory of the chests it already tried isn't part of the plugin API, so the plugin reads it from the server; if a future Paper changes that, the plugin logs a warning and golems behave as in the game.
+- A golem matches items by type only, as in the game: any potion goes with potions, any enchanted book with enchanted books. A chest needs at least one item of each type it should receive.
+
 ## Inventory Sorter
 
 [Inventory Sorter](https://modrinth.com/mod/inventory-sorting) can sort by name or by category ("Sort by: Category", the same order as the creative inventory: building blocks, then natural blocks, tools, food and so on). To switch, hover over its sort button in a chest and scroll the mouse wheel; the tooltip shows the current method.
@@ -199,7 +218,7 @@ You need JDK 25. Then:
 ./gradlew build
 ```
 
-The mod jar is written to `build/libs/papouhud-<version>.jar` and the Paper plugin to `paper/build/libs/papouhud-paper-<version>.jar`. `build` also runs the unit tests (`./gradlew test`), which check that the mod and the plugin write the friends and furnace XP packets byte for byte the same way, against [`src/test/resources/players-v1.hex`](src/test/resources/players-v1.hex) and [`src/test/resources/furnace-xp-v1.hex`](src/test/resources/furnace-xp-v1.hex). They also check that the torch light reaches only your own game's light, never the server's. To start a development client with the mod loaded:
+The mod jar is written to `build/libs/papouhud-<version>.jar` and the Paper plugin to `paper/build/libs/papouhud-paper-<version>.jar`. `build` also runs the unit tests (`./gradlew test`), which check that the mod and the plugin write the friends and furnace XP packets byte for byte the same way, against [`src/test/resources/players-v1.hex`](src/test/resources/players-v1.hex) and [`src/test/resources/furnace-xp-v1.hex`](src/test/resources/furnace-xp-v1.hex). They also check that the torch light reaches only your own game's light, never the server's, and the copper golem rule (the same in the mod and the plugin). To start a development client with the mod loaded:
 
 ```bash
 ./gradlew runClient

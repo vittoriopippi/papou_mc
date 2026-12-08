@@ -20,7 +20,9 @@ import org.bukkit.plugin.java.JavaPlugin;
  *       ({@link FriendBars}).</li>
  *   <li>a chi ha la mod manda l'XP accumulata nella fornace aperta, e gliela da' quando preme il
  *       pulsante "prendi l'XP" ({@link FurnaceXp});</li>
- *   <li>toglie il click dei dropper che scattano vuoti, per tutti ({@link QuietDroppers}).</li>
+ *   <li>toglie il click dei dropper che scattano vuoti, per tutti ({@link QuietDroppers});</li>
+ *   <li>i copper golem lasciano gli oggetti nella cassa che li ha gia', non nella prima cassa vuota
+ *       ({@link GolemSorting}).</li>
  * </ul>
  */
 public final class PapouHudPaper extends JavaPlugin {
@@ -49,6 +51,7 @@ public final class PapouHudPaper extends JavaPlugin {
 		bars = new FriendBars(this, includeSelf);
 		getServer().getPluginManager().registerEvents(bars, this);
 		getServer().getPluginManager().registerEvents(new QuietDroppers(), this);
+		getServer().getPluginManager().registerEvents(new GolemSorting(getLogger()), this);
 		PluginCommand command = getCommand("papou");
 		if (command != null) {
 			command.setExecutor(bars);
