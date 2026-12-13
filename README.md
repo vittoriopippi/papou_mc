@@ -125,6 +125,8 @@ Everything happens in your own game, so it works on any server and with Essentia
 
 Hold `Z` to zoom in, as with Essential's or OptiFine's zoom; let go to zoom back out.
 
+![Zoomed 4 times on a friend in front of the player; the hand is hidden](docs/screenshots/zoom.png)
+
 - **How much:** 4 times at first. While you hold the key, the mouse wheel zooms further in (up) or back out (down), from 1.5 to 50 times, without changing the hotbar slot. Each new zoom starts again from 4.
 - **Smooth:** zooming in and out is animated, the mouse turns as many times slower as the zoom (so aiming stays steady), and your hand is hidden while zooming, as in Essential.
 - **Key:** change it in the settings menu (`M`), row **Zoom (hold)**, or turn the zoom off there. It is `Z` and not `C` because Essential zooms with `C`: with both mods on the same key the two zooms would multiply. To use `C`, unbind Essential's **Zoom** in Options › Controls › Key Binds first.

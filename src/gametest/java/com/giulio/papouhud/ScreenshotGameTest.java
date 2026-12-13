@@ -455,6 +455,8 @@ public class ScreenshotGameTest implements FabricClientGameTest {
 	 * back exactly and the wheel moves the hotbar again.
 	 */
 	private static void zoom(ClientGameTestContext context) {
+		// Let the "Friend panels: ON" message above the hotbar fade out of the screenshot.
+		context.waitTicks(80);
 		float normalFov = context.computeOnClient(mc -> mc.gameRenderer.mainCamera().getFov());
 		float normalTurn = mouseTurn(context);
 		context.runOnClient(mc -> mc.player.getInventory().setSelectedSlot(0));
