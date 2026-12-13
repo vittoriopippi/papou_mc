@@ -9,6 +9,7 @@ A client-side [Fabric](https://fabricmc.net/) mod for Minecraft that adds a smal
 - **Furnace XP** – furnaces, smokers and blast furnaces show how much XP they are holding, and the level you would reach by taking it, next to their title, with a button to take it without breaking the furnace.
 - **Death markers** – after each death, a skull of its own color on the locator bar points to where you died, for as long as your dropped items last, with reminders in chat. `/death clear` removes them all.
 - **Inventory Sorter on any server** – with [Inventory Sorter](https://modrinth.com/mod/inventory-sorting) set to "Sort by: Category", chests are sorted by category on servers without Inventory Sorter too, such as Paper (see [Inventory Sorter](#inventory-sorter)).
+- **Zoom** – hold `Z` to zoom in 4 times; the mouse wheel zooms further or back while you hold it, like Essential's zoom (see [Zoom](#zoom)).
 - **Mob health** – nearby mobs show their health in hearts over their heads.
 - **Torch light** – a friend holding a torch (or a lantern, glowstone...) lights up the blocks around them, as a placed torch would.
 - **Copper golems that sort right** – a copper golem takes an item straight to the chest that already holds it, instead of the first empty chest it opens (see [Copper golems](#copper-golems)). This one works on the server.
@@ -41,6 +42,7 @@ Everything works on any server, including vanilla ones, with nothing installed s
 | Toggle friend panels   | `H`         |
 | Toggle compass         | `N`         |
 | Toggle XYZ coordinates | `J`         |
+| Zoom (hold)            | `Z`         |
 | Open settings menu     | `M`         |
 
 Shortcuts only fire while you are in game with no screen open. Toggling an element shows a short ON/OFF message above the hotbar.
@@ -118,6 +120,15 @@ When you die, a skull appears on the locator bar (the bar above the hotbar that 
 - **Clearing them:** type `/death clear` in chat to remove all the skulls of the world or server you're in at once, timers included (for example when you already got the items back, or don't want them). The command runs in your own game and never reaches the server.
 
 Everything happens in your own game, so it works on any server and with Essential. To turn it off, set `"deathMarkerEnabled": false` in the config file.
+
+## Zoom
+
+Hold `Z` to zoom in, as with Essential's or OptiFine's zoom; let go to zoom back out.
+
+- **How much:** 4 times at first. While you hold the key, the mouse wheel zooms further in (up) or back out (down), from 1.5 to 50 times, without changing the hotbar slot. Each new zoom starts again from 4.
+- **Smooth:** zooming in and out is animated, the mouse turns as many times slower as the zoom (so aiming stays steady), and your hand is hidden while zooming, as in Essential.
+- **Key:** change it in the settings menu (`M`), row **Zoom (hold)**, or turn the zoom off there. It is `Z` and not `C` because Essential zooms with `C`: with both mods on the same key the two zooms would multiply. To use `C`, unbind Essential's **Zoom** in Options › Controls › Key Binds first.
+- Everything happens in your own game, so it works on any server.
 
 ## Mob health
 

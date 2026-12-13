@@ -44,6 +44,9 @@ public final class PapouConfig {
 	/** Le torce (e gli altri oggetti luminosi) in mano ai giocatori illuminano intorno a loro (vedi HeldLight). */
 	public boolean heldLightEnabled = true;
 
+	/** Zoom tenendo premuto {@link #keyZoom} (vedi Zoom). */
+	public boolean zoomEnabled = true;
+
 	/** Dimensione dell'HUD in percento (100 = normale). Cambia dal menu con - e +. */
 	public int hudScale = 100;
 
@@ -54,6 +57,8 @@ public final class PapouConfig {
 	public int keyCompass = InputConstants.KEY_N;
 	public int keyCoords = InputConstants.KEY_J;
 	public int keyMenu = InputConstants.KEY_M;
+	/** Z e non C come in Essential: con tutte e due le mod sullo stesso tasto lo zoom si moltiplicherebbe. */
+	public int keyZoom = InputConstants.KEY_Z;
 
 	private static PapouConfig instance;
 

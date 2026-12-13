@@ -7,9 +7,11 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.network.chat.Component;
 
-/** Menu di Papou: elementi attivi/disattivi, scorciatoie da tastiera, dimensione dell'HUD, vita dei mob e luce delle torce. */
+/** Menu di Papou: elementi attivi/disattivi, zoom, scorciatoie da tastiera, dimensione dell'HUD, vita dei mob e luce delle torce. */
 public class PapouConfigScreen extends Screen {
+	/** Distanza tra le righe: 24, o fino a 21 se lo schermo e' basso (vedi {@link #rowHeight()}). */
 	private static final int ROW_HEIGHT = 24;
+	private static final int MIN_ROW_HEIGHT = 21;
 	private static final int TOGGLE_WIDTH = 80;
 	private static final int KEY_WIDTH = 100;
 	private static final int SIZE_BUTTON_WIDTH = 20;
@@ -18,9 +20,12 @@ public class PapouConfigScreen extends Screen {
 	private final PapouConfig config = PapouConfig.get();
 
 	private final String[] elementKeys = {
-			"papouhud.element.panels", "papouhud.element.compass", "papouhud.element.coords", "papouhud.element.menu"};
-	private final Button[] toggleButtons = new Button[3];
-	private final Button[] keyButtons = new Button[4];
+			"papouhud.element.panels", "papouhud.element.compass", "papouhud.element.coords", "papouhud.element.zoom",
+			"papouhud.element.menu"};
+	/** Riga dello zoom: il suo pulsante dice Attivo/Spento, non Visibile/Nascosto. */
+	private static final int ZOOM_ROW = 3;
+	private final Button[] toggleButtons = new Button[4];
+	private final Button[] keyButtons = new Button[5];
 	private Button smallerButton;
 	private Button biggerButton;
 	private Button mobHealthButton;
@@ -40,7 +45,7 @@ public class PapouConfigScreen extends Screen {
 
 		for (int i = 0; i < elementKeys.length; i++) {
 			final int row = i;
-			int y = top + i * ROW_HEIGHT;
+			int y = top + i * rowHeight();
 
 			if (i < toggleButtons.length) {
 				toggleButtons[i] = addRenderableWidget(Button.builder(Component.empty(), button -> {
@@ -57,7 +62,7 @@ public class PapouConfigScreen extends Screen {
 		}
 
 		// Riga della dimensione dell'HUD: [-] 100% [+], nella colonna dei pulsanti Mostra.
-		int sizeY = top + elementKeys.length * ROW_HEIGHT;
+		int sizeY = top + elementKeys.length * rowHeight();
 		smallerButton = addRenderableWidget(Button.builder(Component.literal("-"), button -> changeHudScale(-1))
 				.bounds(cx - 20, sizeY, SIZE_BUTTON_WIDTH, 20).build());
 		biggerButton = addRenderableWidget(Button.builder(Component.literal("+"), button -> changeHudScale(1))
@@ -68,17 +73,17 @@ public class PapouConfigScreen extends Screen {
 			config.mobHealthEnabled = !config.mobHealthEnabled;
 			config.save();
 			refreshLabels();
-		}).bounds(cx - 20, sizeY + ROW_HEIGHT, TOGGLE_WIDTH, 20).build());
+		}).bounds(cx - 20, sizeY + rowHeight(), TOGGLE_WIDTH, 20).build());
 
 		// Riga della luce delle torce in mano: anche lei senza scorciatoia.
 		heldLightButton = addRenderableWidget(Button.builder(Component.empty(), button -> {
 			config.heldLightEnabled = !config.heldLightEnabled;
 			config.save();
 			refreshLabels();
-		}).bounds(cx - 20, sizeY + 2 * ROW_HEIGHT, TOGGLE_WIDTH, 20).build());
+		}).bounds(cx - 20, sizeY + 2 * rowHeight(), TOGGLE_WIDTH, 20).build());
 
 		addRenderableWidget(Button.builder(Component.translatable("gui.done"), button -> onClose())
-				.bounds(cx - 100, top + rows() * ROW_HEIGHT + 10, 200, 20).build());
+				.bounds(cx - 100, top + rows() * rowHeight() + 10, 200, 20).build());
 
 		refreshLabels();
 	}
@@ -88,13 +93,22 @@ public class PapouConfigScreen extends Screen {
 	 * scala dell'interfaccia 3), cosi' il pulsante Fatto ci sta sempre. Titolo e intestazioni stanno sopra.
 	 */
 	private int top() {
-		int below = rows() * ROW_HEIGHT + 10 + 20 + 2;
+		int below = rows() * rowHeight() + 10 + 20 + 2;
 		return Math.max(40, Math.min(this.height / 4, this.height - below));
 	}
 
 	/** Righe del menu: gli elementi, la dimensione dell'HUD, la vita dei mob e la luce delle torce. */
 	private int rows() {
 		return elementKeys.length + 3;
+	}
+
+	/**
+	 * Distanza tra le righe. Con 8 righe, a 720p con scala dell'interfaccia 3 (240 di altezza) a 24 il pulsante Fatto
+	 * uscirebbe dallo schermo: allora si stringono fino a 21 (i pulsanti sono alti 20).
+	 */
+	private int rowHeight() {
+		int fit = (this.height - 40 - 10 - 20 - 2) / rows();
+		return Math.max(MIN_ROW_HEIGHT, Math.min(ROW_HEIGHT, fit));
 	}
 
 	private void changeHudScale(int steps) {
@@ -107,7 +121,8 @@ public class PapouConfigScreen extends Screen {
 		return switch (index) {
 			case 0 -> config.panelsEnabled;
 			case 1 -> config.compassEnabled;
-			default -> config.coordsEnabled;
+			case 2 -> config.coordsEnabled;
+			default -> config.zoomEnabled;
 		};
 	}
 
@@ -115,7 +130,8 @@ public class PapouConfigScreen extends Screen {
 		switch (index) {
 			case 0 -> config.panelsEnabled = value;
 			case 1 -> config.compassEnabled = value;
-			default -> config.coordsEnabled = value;
+			case 2 -> config.coordsEnabled = value;
+			default -> config.zoomEnabled = value;
 		}
 	}
 
@@ -124,6 +140,7 @@ public class PapouConfigScreen extends Screen {
 			case 0 -> config.keyPanels;
 			case 1 -> config.keyCompass;
 			case 2 -> config.keyCoords;
+			case 3 -> config.keyZoom;
 			default -> config.keyMenu;
 		};
 	}
@@ -133,6 +150,7 @@ public class PapouConfigScreen extends Screen {
 			case 0 -> config.keyPanels = key;
 			case 1 -> config.keyCompass = key;
 			case 2 -> config.keyCoords = key;
+			case 3 -> config.keyZoom = key;
 			default -> config.keyMenu = key;
 		}
 	}
@@ -145,8 +163,9 @@ public class PapouConfigScreen extends Screen {
 		heldLightButton.setMessage(Component.translatable(
 				config.heldLightEnabled ? "papouhud.config.on" : "papouhud.config.off"));
 		for (int i = 0; i < toggleButtons.length; i++) {
-			toggleButtons[i].setMessage(Component.translatable(
-					isEnabled(i) ? "papouhud.config.on" : "papouhud.config.off"));
+			String on = i == ZOOM_ROW ? "papouhud.config.enabled" : "papouhud.config.on";
+			String off = i == ZOOM_ROW ? "papouhud.config.disabled" : "papouhud.config.off";
+			toggleButtons[i].setMessage(Component.translatable(isEnabled(i) ? on : off));
 		}
 		for (int i = 0; i < keyButtons.length; i++) {
 			Component label;
@@ -192,19 +211,19 @@ public class PapouConfigScreen extends Screen {
 
 		for (int i = 0; i < elementKeys.length; i++) {
 			graphics.text(this.font, Component.translatable(elementKeys[i]),
-					cx - 160, top + i * ROW_HEIGHT + 6, 0xFFFFFFFF, true);
+					cx - 160, top + i * rowHeight() + 6, 0xFFFFFFFF, true);
 		}
 
-		int sizeY = top + elementKeys.length * ROW_HEIGHT;
+		int sizeY = top + elementKeys.length * rowHeight();
 		graphics.text(this.font, Component.translatable("papouhud.config.size"), cx - 160, sizeY + 6, 0xFFFFFFFF, true);
 		graphics.centeredText(this.font, Component.literal(config.hudScale + "%"), cx + 20, sizeY + 6, 0xFFFFFFFF);
 		graphics.text(this.font, Component.translatable("papouhud.config.mob_health"), cx - 160,
-				sizeY + ROW_HEIGHT + 6, 0xFFFFFFFF, true);
+				sizeY + rowHeight() + 6, 0xFFFFFFFF, true);
 		graphics.text(this.font, Component.translatable("papouhud.config.held_light"), cx - 160,
-				sizeY + 2 * ROW_HEIGHT + 6, 0xFFFFFFFF, true);
+				sizeY + 2 * rowHeight() + 6, 0xFFFFFFFF, true);
 
 		// Il suggerimento sotto Fatto, solo se c'e' posto.
-		int hintY = top + rows() * ROW_HEIGHT + 38;
+		int hintY = top + rows() * rowHeight() + 38;
 		if (hintY + this.font.lineHeight <= this.height) {
 			graphics.centeredText(this.font, Component.translatable("papouhud.config.hint"), cx, hintY, 0xFF888888);
 		}

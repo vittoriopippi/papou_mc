@@ -7,8 +7,11 @@
   ],
   "client": [
     "BlockLightEngineMixin",
+    "CameraMixin",
     "ClientPacketListenerMixin",
-    "EntityRendererMixin"
+    "EntityRendererMixin",
+    "FirstPersonHandsAndItemsRendererMixin",
+    "MouseHandlerMixin"
   ],
   "injectors": {
     "defaultRequire": 1

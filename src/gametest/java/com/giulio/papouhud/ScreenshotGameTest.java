@@ -40,7 +40,7 @@ import net.minecraft.world.phys.Vec3;
 /**
  * Takes the README screenshots (run with {@code ./gradlew runClientGameTest}). They are saved in
  * the run directory's {@code screenshots} folder: friend panels + compass + coordinates, friends far
- * away, the settings menu, mob health, a friend's torch lighting a dark room, furnace XP, the death
+ * away, the settings menu, the zoom, mob health, a friend's torch lighting a dark room, furnace XP, the death
  * marker and the update popup. Along the way it checks that the integrated server sends the player
  * list with the right armor, and that the torch light follows the friend and leaves no glow behind.
  *
@@ -105,6 +105,8 @@ public class ScreenshotGameTest implements FabricClientGameTest {
 			context.waitTicks(2);
 			context.takeScreenshot(options("hud-60"));
 			context.runOnClient(mc -> PapouConfig.get().hudScale = 100);
+
+			zoom(context);
 
 			mobHealth(context, world);
 
@@ -445,6 +447,61 @@ public class ScreenshotGameTest implements FabricClientGameTest {
 
 	private static ResourceKey<Recipe<?>> recipe(String id) {
 		return ResourceKey.create(Registries.RECIPE, Identifier.withDefaultNamespace(id));
+	}
+
+	/**
+	 * Zoom (see Zoom), with its default key Z: held, the view narrows 4 times (README screenshot "zoom"), the wheel zooms
+	 * further without moving the hotbar, and the mouse turns as many times slower. Released, the field of view comes
+	 * back exactly and the wheel moves the hotbar again.
+	 */
+	private static void zoom(ClientGameTestContext context) {
+		float normalFov = context.computeOnClient(mc -> mc.gameRenderer.mainCamera().getFov());
+		float normalTurn = mouseTurn(context);
+		context.runOnClient(mc -> mc.player.getInventory().setSelectedSlot(0));
+
+		context.getInput().holdKey(InputConstants.KEY_Z);
+		context.waitFor(mc -> Zoom.current() == Zoom.DEFAULT_LEVEL, 200);
+		float zoomedFov = context.computeOnClient(mc -> mc.gameRenderer.mainCamera().getFov());
+		if (Math.abs(zoomedFov - normalFov / 4.0f) > 0.01f) {
+			throw new AssertionError("zoomed field of view " + zoomedFov + ", expected " + normalFov / 4.0f);
+		}
+		context.takeScreenshot(options("zoom"));
+
+		float zoomedTurn = mouseTurn(context);
+		if (normalTurn == 0.0f) {
+			System.out.println("[papouhud test] zoom: the mouse doesn't turn the player here, sensitivity not checked");
+		} else if (Math.abs(zoomedTurn - normalTurn / 4.0f) > Math.abs(normalTurn) * 0.02f) {
+			throw new AssertionError("mouse turn " + zoomedTurn + " while zoomed, expected " + normalTurn / 4.0f);
+		}
+
+		// Two notches up: 4 x 1.25 x 1.25 = 6.25, and the hotbar stays on slot 1.
+		context.getInput().scroll(2.0);
+		context.waitFor(mc -> Math.abs(Zoom.current() - 6.25) < 1.0e-6, 200);
+		int slot = context.computeOnClient(mc -> mc.player.getInventory().getSelectedSlot());
+		if (slot != 0) {
+			throw new AssertionError("the wheel moved the hotbar to slot " + slot + " while zooming");
+		}
+
+		context.getInput().releaseKey(InputConstants.KEY_Z);
+		context.waitFor(mc -> Zoom.current() == 1.0, 200);
+		float backFov = context.computeOnClient(mc -> mc.gameRenderer.mainCamera().getFov());
+		if (backFov != normalFov) {
+			throw new AssertionError("field of view " + backFov + " after zooming, was " + normalFov);
+		}
+		context.getInput().scroll(-1.0);
+		context.waitFor(mc -> mc.player.getInventory().getSelectedSlot() != 0, 20);
+		context.runOnClient(mc -> mc.player.getInventory().setSelectedSlot(0));
+	}
+
+	/** How far (in degrees of yaw) a 100-pixel mouse move turns the player; turned back afterwards. */
+	private static float mouseTurn(ClientGameTestContext context) {
+		float before = context.computeOnClient(mc -> mc.player.getYRot());
+		context.getInput().moveCursor(100.0, 0.0);
+		context.waitTicks(2);
+		float turn = context.computeOnClient(mc -> mc.player.getYRot()) - before;
+		context.runOnClient(mc -> mc.player.setYRot(before));
+		context.waitTicks(1);
+		return turn;
 	}
 
 	/**

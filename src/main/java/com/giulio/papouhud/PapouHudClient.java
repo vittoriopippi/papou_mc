@@ -27,6 +27,7 @@ import net.minecraft.util.Mth;
  *    effetti con il tempo che resta agli oggetti caduti (vedi DeathMarker e DeathMarkerHud); /death clear li toglie tutti;
  *  - sui server, le schede creative gia' pronte, cosi' Inventory Sorter ordina per categoria (vedi CreativeTabs);
  *  - la luce delle torce in mano agli altri giocatori (vedi HeldLight).
+ *  - lo zoom tenendo premuto un tasto, con la rotella per avvicinare (vedi Zoom).
  */
 public class PapouHudClient implements ClientModInitializer {
 	private static final int MARGIN = 4;
