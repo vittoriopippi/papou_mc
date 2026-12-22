@@ -10,6 +10,7 @@ A client-side [Fabric](https://fabricmc.net/) mod for Minecraft that adds a smal
 - **Death markers** – after each death, a skull of its own color on the locator bar points to where you died, for as long as your dropped items last, with reminders in chat. `/death clear` removes them all.
 - **Inventory Sorter on any server** – with [Inventory Sorter](https://modrinth.com/mod/inventory-sorting) set to "Sort by: Category", chests are sorted by category on servers without Inventory Sorter too, such as Paper (see [Inventory Sorter](#inventory-sorter)).
 - **Zoom** – hold `Z` to zoom in 4 times; the mouse wheel zooms further or back while you hold it, like Essential's zoom (see [Zoom](#zoom)).
+- **HUD hidden on request** – a server or plugin can hide the whole HUD for a while, as with `F1` (channel `papouhud:hide_hud`, one byte: 1 hides, 0 shows; it comes back by itself 5 seconds after the last request).
 - **Mob health** – nearby mobs show their health in hearts over their heads.
 - **Torch light** – a friend holding a torch (or a lantern, glowstone...) lights up the blocks around them, as a placed torch would.
 - **Copper golems that sort right** – a copper golem takes an item straight to the chest that already holds it, instead of the first empty chest it opens (see [Copper golems](#copper-golems)). This one works on the server.

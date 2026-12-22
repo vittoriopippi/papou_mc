@@ -106,6 +106,8 @@ public class ScreenshotGameTest implements FabricClientGameTest {
 			context.takeScreenshot(options("hud-60"));
 			context.runOnClient(mc -> PapouConfig.get().hudScale = 100);
 
+			hideHud(context, world);
+
 			zoom(context);
 
 			mobHealth(context, world);
@@ -447,6 +449,30 @@ public class ScreenshotGameTest implements FabricClientGameTest {
 
 	private static ResourceKey<Recipe<?>> recipe(String id) {
 		return ResourceKey.create(Registries.RECIPE, Identifier.withDefaultNamespace(id));
+	}
+
+	/**
+	 * The server asks to hide the HUD, as F1 would: nothing is drawn over the world, F1's own state stays as it was, and
+	 * the HUD comes back when the server says so, or by itself when it stops asking.
+	 */
+	private static void hideHud(ClientGameTestContext context, TestSingleplayerContext world) {
+		askToHide(world, true);
+		context.waitFor(mc -> mc.gui.hud.isHidden(), 40);
+		context.waitTicks(3);
+		context.takeScreenshot(options("hud-hidden"));
+		askToHide(world, false);
+		context.waitFor(mc -> !mc.gui.hud.isHidden(), 40);
+		context.waitTicks(3);
+		context.takeScreenshot(options("hud-back"));
+
+		askToHide(world, true);
+		context.waitFor(mc -> mc.gui.hud.isHidden(), 40);
+		context.waitFor(mc -> !mc.gui.hud.isHidden(), 400);   // no more requests: back after 5 s
+	}
+
+	private static void askToHide(TestSingleplayerContext world, boolean hidden) {
+		world.getServer().runOnServer(server -> net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(
+				server.getPlayerList().getPlayers().getFirst(), new HideHudPayload(hidden)));
 	}
 
 	/**

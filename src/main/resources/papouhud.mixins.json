@@ -11,6 +11,7 @@
     "ClientPacketListenerMixin",
     "EntityRendererMixin",
     "FirstPersonHandsAndItemsRendererMixin",
+    "HudMixin",
     "MouseHandlerMixin"
   ],
   "injectors": {

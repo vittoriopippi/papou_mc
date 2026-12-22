@@ -15,6 +15,7 @@ public class PapouHudCommon implements ModInitializer {
 	public void onInitialize() {
 		PayloadTypeRegistry.clientboundPlay().register(FurnaceXpPayload.TYPE, FurnaceXpPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(PlayersPayload.TYPE, PlayersPayload.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(HideHudPayload.TYPE, HideHudPayload.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(TakeFurnaceXpPayload.TYPE, TakeFurnaceXpPayload.CODEC);
 		ServerPlayNetworking.registerGlobalReceiver(TakeFurnaceXpPayload.TYPE,
 				(payload, context) -> FurnaceXpSync.take(context.player(), payload.containerId()));

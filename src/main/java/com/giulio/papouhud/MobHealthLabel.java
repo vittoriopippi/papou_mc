@@ -64,7 +64,8 @@ public final class MobHealthLabel {
 	public static void extract(Entity entity, EntityRenderState state, float partialTick) {
 		FabricRenderState data = (FabricRenderState) state;
 		data.setData(KEY, null);
-		if (!(entity instanceof Mob mob) || !PapouConfig.get().mobHealthEnabled || mob.isDeadOrDying()) {
+		if (!(entity instanceof Mob mob) || !PapouConfig.get().mobHealthEnabled || HudHider.active()
+				|| mob.isDeadOrDying()) {
 			return;
 		}
 		Minecraft mc = Minecraft.getInstance();
